@@ -6,7 +6,7 @@ Pengampu: Ir. Mochammad Agri Triansyah, S.Kom., M.Kom.
 
 ## Informasi Proyek
 - **Public Dataset:** `bigquery-public-data.thelook_ecommerce` (Region `US`)
-- **GCP Project ID:** `capstone-dwh`
+- **GCP Project ID:** `praktikum-dwh-rifky`
 - **Arsitektur:** Medallion (`bronze` → `silver` → `gold`)
 - **Model Machine Learning:** BigQuery ML (`LOGISTIC_REG`)
 - **Link Dashboard Looker Studio:** *(tambahkan link akses publik setelah dashboard selesai)*
@@ -35,6 +35,6 @@ capstone-dwh-uas/
 ```
 
 ## Urutan Eksekusi di BigQuery
-1. Pastikan dataset `bronze`, `silver`, dan `gold` di project `capstone-dwh` berada pada lokasi **`US` (Multi-region)**.
+1. Pastikan dataset `bronze`, `silver`, dan `gold` di project `praktikum-dwh-rifky` berada pada lokasi **`US` (Multi-region)**.
 2. Jalankan skrip SQL secara berurutan dari `sql/01_bronze_ingestion.sql` hingga `sql/06_bqml_predict.sql`.
 3. Hubungkan Looker Studio **hanya ke lapisan `gold`** (minimal 2 halaman, akses publik).
