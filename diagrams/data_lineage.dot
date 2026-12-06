@@ -1,0 +1,69 @@
+// Diagram Data Lineage (Mg 12) — level tabel, Capstone DWH TheLook
+// Render: dot -Tpng -Gdpi=160 data_lineage.dot -o data_lineage.png
+digraph Lineage {
+  rankdir=LR;
+  graph [fontname="Helvetica", fontsize=20, labelloc=t, pad=0.4, nodesep=0.22, ranksep=1.1,
+         label="Data Lineage — dari sumber publik hingga dashboard Looker Studio"];
+  node  [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", margin="0.14,0.07"];
+  edge  [fontname="Helvetica", fontsize=9, color="#666666"];
+
+  subgraph cluster_src {
+    label="thelook_ecommerce (publik)"; style="rounded,dashed"; color="#888888"; fontname="Helvetica-Bold";
+    node [fillcolor="#eeeeee"];
+    src_users [label="users"]; src_orders [label="orders"]; src_items [label="order_items"];
+    src_products [label="products"]; src_events [label="events"];
+  }
+
+  subgraph cluster_bronze {
+    label="bronze"; style="rounded,filled"; fillcolor="#fbe9d9"; color="#cd7f32"; fontname="Helvetica-Bold";
+    node [fillcolor="#f5cfa8"];
+    b_users [label="users_raw\n(PII)"]; b_orders [label="orders_raw"]; b_items [label="order_items_raw"];
+    b_products [label="products_raw"]; b_events [label="events_raw"];
+  }
+
+  subgraph cluster_silver {
+    label="silver"; style="rounded,filled"; fillcolor="#e8eef5"; color="#6b7f99"; fontname="Helvetica-Bold";
+    node [fillcolor="#c9d6e6"];
+    s_users [label="users"]; s_masked [label="v_users_masked\n(PII disamarkan)", fillcolor="#f4c7c3"];
+    s_orders [label="orders\n(updated_at)"]; s_stg [label="orders_stg\n(perubahan CDC)"];
+    s_items [label="order_items"]; s_products [label="products"];
+    s_events [label="events\n(partisi + klaster)"];
+  }
+
+  subgraph cluster_gold {
+    label="gold"; style="rounded,filled"; fillcolor="#fdf6d8"; color="#d4a800"; fontname="Helvetica-Bold";
+    node [fillcolor="#f7e48a"];
+    g_mart [label="mart_sales_detail"]; g_feat [label="ml_session_features"];
+    g_model [label="model_konversi_sesi\n(LOGISTIC_REG)", shape=box, style="rounded,filled,bold"];
+    g_pred [label="hasil_prediksi"];
+  }
+
+  subgraph cluster_bi {
+    label="Looker Studio"; style="rounded,dashed"; color="#2e8b57"; fontname="Helvetica-Bold";
+    node [fillcolor="#c8e8d2"];
+    l1 [label="Halaman 1\nSales Overview"]; l2 [label="Halaman 2\nPrediksi ML"];
+  }
+
+  // Source -> Bronze (01)
+  src_users -> b_users; src_orders -> b_orders; src_items -> b_items;
+  src_products -> b_products; src_events -> b_events;
+
+  // Bronze -> Silver (02, 03)
+  b_users -> s_users; b_orders -> s_orders; b_items -> s_items;
+  b_products -> s_products; b_events -> s_events;
+
+  // Governance (04) dan CDC (02)
+  s_users -> s_masked [label="04 masking"];
+  s_orders -> s_stg [label="02 snapshot", style=dashed];
+  s_stg -> s_orders [label="02 upsert", style=dashed];
+
+  // Silver -> Gold (05, 06)
+  s_orders -> g_mart; s_items -> g_mart; s_products -> g_mart; s_users -> g_mart;
+  s_events -> g_feat; s_users -> g_feat;
+  g_feat -> g_model [label="06 CREATE MODEL"];
+  g_model -> g_pred [label="ML.PREDICT"];
+  g_feat -> g_pred;
+
+  // Gold -> BI
+  g_mart -> l1; g_pred -> l2;
+}
