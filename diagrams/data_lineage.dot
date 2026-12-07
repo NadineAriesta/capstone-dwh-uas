@@ -25,7 +25,7 @@ digraph Lineage {
     label="silver"; style="rounded,filled"; fillcolor="#e8eef5"; color="#6b7f99"; fontname="Helvetica-Bold";
     node [fillcolor="#c9d6e6"];
     s_users [label="users"]; s_masked [label="v_users_masked\n(PII disamarkan)", fillcolor="#f4c7c3"];
-    s_orders [label="orders\n(updated_at)"]; s_stg [label="orders_stg\n(perubahan CDC)"];
+    s_orders [label="orders\n(updated_at)"]; s_stg [label="orders_stg\n(PostgreSQL, CDC)", fillcolor="#b9d3ee"];
     s_items [label="order_items"]; s_products [label="products"];
     s_events [label="events\n(partisi + klaster)"];
   }
@@ -54,8 +54,8 @@ digraph Lineage {
 
   // Governance (04) dan CDC (02)
   s_users -> s_masked [label="04 masking"];
-  s_orders -> s_stg [label="02 snapshot", style=dashed];
-  s_stg -> s_orders [label="02 upsert", style=dashed];
+  s_orders -> s_stg [label="02 ekspor CSV → PostgreSQL", style=dashed];
+  s_stg -> s_orders [label="02 MERGE → unggah CSV", style=dashed];
 
   // Silver -> Gold (05, 06)
   s_orders -> g_mart; s_items -> g_mart; s_products -> g_mart; s_users -> g_mart;

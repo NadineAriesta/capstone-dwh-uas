@@ -16,16 +16,17 @@
 4. Lingkungan: BigQuery Sandbox, project `praktikum-dwh-rifky`, lokasi US.
 
 ## Bab 2 — Arsitektur
-1. Diagram orkestrasi ETL → `diagrams/etl_orchestration.png`.
+1. Diagram orkestrasi ETL (BigQuery + PostgreSQL untuk DML) → `diagrams/etl_orchestration.png`.
 2. Tabel ringkas lapisan: bronze (data mentah), silver (bersih, terstruktur, `events` terpartisi), gold (mart + fitur + prediksi).
 3. Daftar skrip `sql/01`–`06` dan urutan eksekusinya.
 
 ## Bab 3 — Implementasi per Materi
 ### 3.1 Mg 9 — ETL & CDC (`sql/02`)
 - Pembersihan: deduplikasi (`QUALIFY ROW_NUMBER`), normalisasi null/tipe.
-- Skenario CDC: `orders_stg` berisi 100 perubahan status + 50 order baru.
-- Hasil: Shipped 37.272 → 37.372 (+100), Processing 25.010 → 24.960 (−100 +50), total 124.439 → 124.489 (+50), tanpa duplikasi `order_id`.
-- Catatan: Sandbox menolak DML (`MERGE`), sehingga upsert dilakukan set-based (gabung tabel lama + staging, ambil `updated_at` terbaru). Sintaks `MERGE` asli disertakan sebagai komentar di akhir skrip. `[bukti: screenshot pesan error DML]`
+- Kendala: BigQuery Sandbox menolak DML (`MERGE`). Atas arahan dosen, DML dikerjakan di PostgreSQL 18 (`sql/pg/02_cdc_merge_postgresql.sql`), lalu hasilnya diunggah ke BigQuery. `[bukti: screenshot pesan error DML]`
+- Alur: ekspor `silver.orders` (CSV) → tabel `orders` di PostgreSQL → staging `orders_stg` (100 perubahan status + 50 order baru) → `MERGE` → `orders_merged.csv` → unggah ke `silver.orders` (Overwrite) → jalankan ulang `sql/05`.
+- Hasil (data asli): Shipped 37.372 → 37.472 (+100), Processing 24.960 → 24.910 (−100 +50), total 124.489 → 124.539 (+50); `MERGE 150` pada eksekusi pertama, `MERGE 0` pada eksekusi kedua (idempoten); tanpa duplikasi `order_id`.
+- Catatan: ini batch CDC kedua di atas `silver.orders`; batch pertama dijalankan dengan upsert set-based di BigQuery (disertakan sebagai alternatif di `sql/02`).
 
 ### 3.2 Mg 10 — Optimasi (`sql/03`)
 - Partition key `DATE(created_at)` (filter analitik berbasis tanggal) dan cluster `event_type, traffic_source` (kolom filter/grup).
@@ -64,7 +65,7 @@
 3. Mengapa metrik tetap tinggi: data thelook sintetis (sesi tanpa pembelian pendek dan seragam).
 
 ## Bab 5 — Keterbatasan & Kesimpulan
-- Sandbox: tanpa DML/`MERGE`, tabel kedaluwarsa 60 hari, kuota 1 TB/bulan.
+- Sandbox: tanpa DML/`MERGE` (diatasi dengan PostgreSQL), tabel kedaluwarsa 60 hari, kuota 1 TB/bulan, unduhan CSV console dibatasi ±64 ribu baris (ekspor dipecah).
 - Metrik ML tidak otomatis mewakili perilaku pelanggan nyata.
 - Kesimpulan dan saran pengembangan (billing + `MERGE`, target prediksi lain, penjadwalan ETL) `[ ... ]`.
 

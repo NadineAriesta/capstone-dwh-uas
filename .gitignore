@@ -15,3 +15,7 @@ desktop.ini
 *.key
 *credentials*.json
 *service-account*.json
+
+# Data CSV hasil ekspor/impor (jangan di-commit)
+orders_silver*.csv
+orders_merged*.csv
