@@ -1,0 +1,30 @@
+// Versi kompak untuk laporan (lebar halaman). Render:
+// dot -Tpng -Gdpi=220 etl_orchestration_laporan.dot -o etl_orchestration_laporan.png
+digraph ETL {
+  rankdir=TB; newrank=true;
+  graph [fontname="Helvetica", fontsize=15, labelloc=t, pad=0.25, nodesep=0.22, ranksep=0.42,
+         label="Arsitektur End-to-End: BigQuery (Medallion) + PostgreSQL (DML/MERGE) + Looker Studio"];
+  node  [fontname="Helvetica", fontsize=12, shape=box, style="rounded,filled", margin="0.12,0.07"];
+  edge  [fontname="Helvetica", fontsize=10, color="#555555"];
+
+  src [fillcolor="#eeeeee", label="Sumber\nbigquery-public-data.thelook_ecommerce\n(users · orders · order_items · products · events)"];
+  b   [fillcolor="#f5cfa8", label="BRONZE (01)\nbronze.*_raw — salinan apa adanya"];
+  s1  [fillcolor="#c9d6e6", label="SILVER (02)\nCleaning & dedup\nusers · products\norder_items · orders"];
+  s2  [fillcolor="#b9d3ee", label="PostgreSQL 18 (02)\nExport CSV → MERGE (CDC)\n→ unggah ke silver.orders"];
+  s3  [fillcolor="#c9d6e6", label="SILVER (03)\nsilver.events\nPartisi + Klaster"];
+  s4  [fillcolor="#f4c7c3", label="SILVER (04)\nv_users_masked\n(PII disamarkan)"];
+  g1  [fillcolor="#f7e48a", label="GOLD (05)\nmart_sales_detail\n+ OLAP (ROLLUP, window)"];
+  g2  [fillcolor="#f7e48a", label="GOLD (06) BigQuery ML\nrisiko batal/retur order\n→ hasil_prediksi"];
+  l1  [fillcolor="#c8e8d2", label="Looker Studio\nHalaman 1: Sales Overview"];
+  l2  [fillcolor="#c8e8d2", label="Looker Studio\nHalaman 2: Prediksi ML"];
+
+  src -> b;
+  b -> s1; b -> s3;
+  s1 -> s2 [label="orders", dir=both];
+  s1 -> s4 [label="users"];
+  s1 -> g1; s2 -> g1 [style=dashed];
+  s1 -> g2; s2 -> g2 [style=dashed];
+  g1 -> l1; g2 -> l2;
+  {rank=same; s1; s3; s4}
+  {rank=same; s2; g2}
+}

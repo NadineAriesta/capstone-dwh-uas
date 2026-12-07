@@ -33,8 +33,8 @@ digraph Lineage {
   subgraph cluster_gold {
     label="gold"; style="rounded,filled"; fillcolor="#fdf6d8"; color="#d4a800"; fontname="Helvetica-Bold";
     node [fillcolor="#f7e48a"];
-    g_mart [label="mart_sales_detail"]; g_feat [label="ml_session_features"];
-    g_model [label="model_konversi_sesi\n(LOGISTIC_REG)", shape=box, style="rounded,filled,bold"];
+    g_mart [label="mart_sales_detail"]; g_feat [label="ml_order_features"];
+    g_model [label="model_batal_retur\n(LOGISTIC_REG)", shape=box, style="rounded,filled,bold"];
     g_pred [label="hasil_prediksi"];
   }
 
@@ -59,7 +59,7 @@ digraph Lineage {
 
   // Silver -> Gold (05, 06)
   s_orders -> g_mart; s_items -> g_mart; s_products -> g_mart; s_users -> g_mart;
-  s_events -> g_feat; s_users -> g_feat;
+  s_orders -> g_feat; s_items -> g_feat; s_products -> g_feat; s_users -> g_feat;
   g_feat -> g_model [label="06 CREATE MODEL"];
   g_model -> g_pred [label="ML.PREDICT"];
   g_feat -> g_pred;
