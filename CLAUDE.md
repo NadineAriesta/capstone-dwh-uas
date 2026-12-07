@@ -13,13 +13,14 @@ There is no build system, linter, or test suite. The repo is pure BigQuery SQL p
 - GCP project: `praktikum-dwh-rifky`; datasets `bronze`, `silver`, `gold` must all be in the `US` multi-region (the source public dataset is in US, so cross-region queries would fail).
 - Always use fully-qualified names like `` `praktikum-dwh-rifky.bronze.users_raw` ``.
 - Scripts are run manually in the BigQuery console (or `bq query --use_legacy_sql=false < sql/NN_file.sql`), not via any orchestrator in this repo.
+- The PostgreSQL step uses a local database `capstone_dwh` (PostgreSQL 18, `psql`); CSV data files (`orders_silver.csv`, `orders_merged.csv`) live outside the repo and must not be committed. The BigQuery console caps CSV downloads at ~64k rows, so export `silver.orders` in chunks.
 
 ## Architecture
 
 The SQL files in `sql/` are numbered and **must run in order** (01 → 06); each layer reads from the previous one:
 
 1. `01_bronze_ingestion.sql` — copies 5 source tables as-is into `bronze.*_raw` (users contains PII).
-2. `02_silver_cdc_merge.sql` — cleaning plus incremental `MERGE` (CDC-style upserts) into `silver`.
+2. `02_silver_cdc_merge.sql` — cleaning of bronze into `silver`. The CDC `MERGE` is NOT run in BigQuery (Sandbox rejects DML): it runs in PostgreSQL via `sql/pg/02_cdc_merge_postgresql.sql`, and the result is uploaded back as `silver.orders` (instructions in the file; a Sandbox-compatible set-based upsert is kept there as a commented alternative). Re-running `02` recreates `silver.orders` from bronze and overwrites the uploaded result.
 3. `03_optimasi_benchmark.sql` — compares bytes processed before vs after partitioning/clustering.
 4. `04_governance_masking.sql` — views that mask PII (email, name, address); downstream consumers should use these rather than raw tables.
 5. `05_gold_olap.sql` — gold layer plus OLAP queries (`ROLLUP`, window functions).
