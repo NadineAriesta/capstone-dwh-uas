@@ -37,26 +37,52 @@ unggah `orders_merged.csv` ke BigQuery sebagai `silver.orders`.
 
 ## Mg 14 — Evaluasi model (`sql/06_bqml_predict.sql`)
 
-Model `gold.model_konversi_sesi` (`LOGISTIC_REG`, split acak 80/20) memprediksi apakah
-sebuah sesi berakhir dengan pembelian. Fitur: `traffic_source`, `browsing_events`,
-`cart_events`, `total_events`. Hasil `ML.EVALUATE`:
+Model akhir `gold.model_batal_retur` (`LOGISTIC_REG`, split acak 80/20) memprediksi apakah sebuah order
+berakhir Cancelled/Returned (1) atau Complete (0). Dilatih hanya pada order final; fitur hanya yang
+diketahui saat order dibuat: country, traffic_source, gender, age, num_of_item, jumlah_item, total_harga,
+rata_harga, kategori_utama, department_utama, bulan_order, hari_order. Kolom waktu status
+(`shipped_at`, `returned_at`, `delivered_at`) tidak dipakai karena membocorkan label.
+
+Hasil `ML.EVALUATE`:
 
 | Metrik | Nilai |
 |---|---|
-| precision | 1,0 |
-| recall | ≈ 0,9895 |
-| accuracy | ≈ 0,9928 |
-| f1_score | ≈ 0,9947 |
-| roc_auc | ≈ 0,99 |
+| precision | 0,4915 |
+| recall | 0,1093 |
+| accuracy | 0,5057 |
+| f1_score | 0,1788 |
+| roc_auc | 0,5009 |
 
-Catatan keterbatasan (penting untuk Q&A):
-- Percobaan pertama menghasilkan semua metrik = 1,0 karena data leakage: fitur `country`/`age`
-  (join ke `users`) bernilai `Unknown`/0 untuk sesi anonim, dan di data thelook semua sesi
-  anonim tidak membeli sedangkan semua sesi yang membeli berasal dari user login.
-  Kedua fitur itu dikeluarkan dari pelatihan; `total_events` juga tidak lagi menghitung
-  event `purchase`/`cancel`.
-- Metrik tetap sangat tinggi karena dataset thelook bersifat sintetis: sesi tanpa pembelian
-  umumnya pendek (browsing 1–2, cart 0–1), sedangkan sesi pembelian lebih panjang.
-  Angka ini tidak otomatis mencerminkan performa pada perilaku pelanggan nyata.
-- Nilai metrik di atas dibaca dari tampilan console (dipotong); ambil nilai lengkap dari
-  tab Results bila diperlukan.
+Interpretasi: ROC AUC ≈ 0,50 dan accuracy ≈ proporsi kelas terbesar (Complete ≈ 50,4% dari order final,
+dihitung dari jumlah status 31.351 Complete vs 30.806 Cancelled+Returned) berarti model tidak lebih baik
+dari tebakan acak. Recall rendah karena probabilitas berkumpul di sekitar 0,5.
+
+Bukti bahwa fitur tidak menjelaskan status: tingkat batal/retur per kategori utama hampir seragam
+(10 kategori terbesar berkisar 0,480–0,512).
+
+| kategori_utama | order_final | tingkat_batal_retur |
+|---|---|---|
+| Jeans | 5.194 | 0,497 |
+| Intimates | 4.232 | 0,491 |
+| Sweaters | 4.215 | 0,488 |
+| Fashion Hoodies & Sweatshirts | 4.175 | 0,492 |
+| Swim | 3.968 | 0,480 |
+| Tops & Tees | 3.851 | 0,494 |
+| Outerwear & Coats | 3.790 | 0,511 |
+| Sleep & Lounge | 3.718 | 0,493 |
+| Shorts | 3.607 | 0,498 |
+| Active | 3.081 | 0,512 |
+
+Riwayat percobaan (dicatat apa adanya):
+
+| Percobaan | Target | Fitur | Hasil |
+|---|---|---|---|
+| 1 | Sesi berakhir pembelian | country, age, traffic_source, browsing, cart, total (total menghitung purchase) | semua metrik 1,0 (data leakage) |
+| 2 | Sesi berakhir pembelian | traffic_source, browsing, cart, total (tanpa purchase/cancel) | ≈ 0,99 hingga 1,0 |
+| 3 | Sesi berakhir pembelian | traffic_source dan browsing_events saja | semua metrik 1,0 |
+| 4 (akhir) | Order batal/retur | fitur order di atas | ROC AUC 0,5009; accuracy 0,5057 |
+
+Kesimpulan: pada data thelook, prediksi sesi pembelian trivial (sesi beli/tidak beli dibangkitkan dengan pola
+berbeda sehingga fitur apa pun memisahkannya) dan prediksi status order tidak memiliki sinyal (status tampak
+acak terhadap fitur). Keduanya adalah sifat data sintetis, bukan kegagalan pipeline. Hasil akhir dilaporkan
+sebagai hasil negatif; skor risiko pada `gold.hasil_prediksi` bersifat ilustratif.
