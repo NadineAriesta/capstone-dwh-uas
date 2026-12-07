@@ -3,7 +3,7 @@
 digraph ETL {
   rankdir=LR;
   graph [fontname="Helvetica", fontsize=20, labelloc=t, pad=0.4, nodesep=0.3, ranksep=0.7, newrank=true,
-         label="Diagram Orkestrasi ETL — Medallion Architecture (BigQuery, project praktikum-dwh-rifky, lokasi US)"];
+         label="Diagram Orkestrasi ETL — Medallion Architecture (BigQuery praktikum-dwh-rifky, US) + PostgreSQL untuk DML/MERGE"];
   node  [fontname="Helvetica", fontsize=12, shape=box, style="rounded,filled", margin="0.18,0.10"];
   edge  [fontname="Helvetica", fontsize=10, color="#555555"];
 
@@ -20,7 +20,11 @@ digraph ETL {
   subgraph cluster_silver {
     label="SILVER — bersih & terstruktur"; style="rounded,filled"; fillcolor="#e8eef5"; color="#6b7f99"; fontname="Helvetica-Bold";
     s02a [fillcolor="#c9d6e6", label="02 · Cleaning & deduplikasi\n(QUALIFY ROW_NUMBER, normalisasi null/tipe)\n\nsilver.users · products · order_items · orders"];
-    s02b [fillcolor="#c9d6e6", label="02 · CDC inkremental (Mg 9)\norders_stg: 100 ubah status + 50 order baru\nUpsert per order_id (updated_at terbaru)\n→ silver.orders"];
+    s02b [fillcolor="#b9d3ee", label="02 · CDC inkremental (Mg 9) — di PostgreSQL 18
+silver.orders → CSV → tabel orders
+orders_stg: 100 ubah status + 50 order baru
+MERGE (update + insert); MERGE ulang = 0 baris
+→ orders_merged.csv → unggah ke silver.orders"];
     s03  [fillcolor="#c9d6e6", label="03 · Optimasi (Mg 10)\nsilver.events\nPARTITION BY DATE(created_at)\nCLUSTER BY event_type, traffic_source"];
     s04  [fillcolor="#c9d6e6", label="04 · Governance (Mg 12)\nsilver.v_users_masked\n(email, nama, alamat, kode pos disamarkan)"];
   }
@@ -40,10 +44,10 @@ digraph ETL {
   src -> b01 [label="salin apa adanya"];
   b01 -> s02a;
   b01 -> s03;
-  s02a -> s02b [label="silver.orders", constraint=false];
+  s02a -> s02b [label="ekspor CSV", constraint=false];
   s02a -> s04  [label="silver.users", constraint=false];
   s02a -> g05  [label="join 4 tabel"];
-  s02b -> g05  [label="status terbaru"];
+  s02b -> g05  [label="silver.orders\n(setelah MERGE)"];
   s03  -> g06  [label="fitur sesi"];
   s02a -> g06  [label="users"];
   g05 -> l1;
