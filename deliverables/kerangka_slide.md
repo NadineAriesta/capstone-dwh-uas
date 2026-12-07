@@ -14,7 +14,7 @@ Urutan mengikuti checklist dosen. Siapkan tab BigQuery & Looker sebelum mulai, m
 
 | # | Materi | Yang ditunjukkan | Catatan |
 |---|---|---|---|
-| 1 | Mg 9 CDC | Jalankan `sql/02` (snapshot sebelum → upsert → snapshot sesudah) | Shipped +100, total +50, tanpa duplikasi. Jelaskan Sandbox menolak `MERGE` |
+| 1 | Mg 9 CDC | Jalankan `psql -d capstone_dwh -f sql/pg/02_cdc_merge_postgresql.sql` | Snapshot sebelum → `MERGE 150` → sesudah (Shipped +100, total +50) → `MERGE 0`. Jelaskan Sandbox menolak DML, jadi MERGE di PostgreSQL lalu diunggah ke BigQuery |
 | 2 | Mg 10 | Dua kueri benchmark | 58,05 MB → 1,92 MB (±96,7%) |
 | 3 | Mg 11 | Explorer: dataset bronze / silver / gold | Tunjukkan tabel di tiap lapisan |
 | 4 | Mg 12 | `v_users_masked` vs `users` | Email tersamar; tunjukkan `data_lineage.png` |
@@ -30,7 +30,7 @@ Siapkan jawaban singkat:
 - **Bagaimana menyembunyikan email dari staf magang?** View `v_users_masked` (email, nama, alamat disamarkan); beri akses hanya ke view/Authorized View.
 - **Keputusan bisnis apa dari prediksi?** Beri voucher retargeting hanya pada sesi berprobabilitas tinggi yang berhenti di keranjang; hemat anggaran promosi.
 - **Mengapa metrik model sangat tinggi?** Awalnya 1,0 karena data leakage (`country`/`age` membedakan sesi anonim); setelah diperbaiki masih tinggi karena data thelook sintetis.
-- **Mengapa tidak memakai `MERGE`?** Sandbox tidak mendukung DML; upsert set-based menghasilkan efek yang sama. `MERGE` asli ada di komentar `sql/02`.
+- **Mengapa MERGE di PostgreSQL, bukan BigQuery?** Sandbox tidak mendukung DML; atas arahan dosen, DML dikerjakan di PostgreSQL lalu hasilnya diunggah ke BigQuery.
 
 ## Checklist Persiapan
 - [ ] Nama, NIM, peran, link dashboard terisi di README dan slide

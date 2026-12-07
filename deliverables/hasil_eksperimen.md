@@ -17,11 +17,23 @@ cache dimatikan). Rentang data `events`: 2026-10-07 s.d. 2026-12-10.
 - Hasil kueri identik di kedua tabel: Email 4.119, Adwords 2.869, YouTube 964, Facebook 887, Organic 475.
 - Bytes billed sesudah = 10 MB karena BigQuery menagih minimum 10 MB per kueri.
 
-## Mg 9 — CDC upsert (`sql/02_silver_cdc_merge.sql`)
+## Mg 9 — CDC dengan MERGE di PostgreSQL (`sql/pg/02_cdc_merge_postgresql.sql`)
 
-Sandbox tidak mendukung DML (termasuk `MERGE`), sehingga upsert dilakukan set-based
-(gabung tabel lama + staging, ambil `updated_at` terbaru per `order_id`).
-Hasil: `silver.orders` berisi 124.489 baris dengan 124.489 `order_id` unik, sehingga tidak ada duplikasi.
+BigQuery Sandbox menolak DML, sehingga `MERGE` dikerjakan di PostgreSQL 18 atas arahan dosen:
+ekspor `silver.orders` (CSV) → `MERGE` dengan staging (100 perubahan status + 50 order baru) →
+unggah `orders_merged.csv` ke BigQuery sebagai `silver.orders`.
+
+| Status | Sebelum | Sesudah |
+|---|---|---|
+| Shipped | 37.372 | 37.472 (+100) |
+| Processing | 24.960 | 24.910 (−100 +50) |
+| Complete / Cancelled / Returned | 31.351 / 18.497 / 12.309 | tidak berubah |
+| **Total** | **124.489** | **124.539** (+50) |
+
+- `MERGE 150` pada eksekusi pertama (100 update + 50 insert); `MERGE 0` pada eksekusi kedua (idempoten).
+- `COUNT(*)` = `COUNT(DISTINCT order_id)` sebelum dan sesudah (tanpa duplikasi).
+- Ini batch CDC kedua: batch pertama dijalankan dengan upsert set-based di BigQuery
+  (124.439 → 124.489; Shipped +100, Processing −50), tersedia sebagai alternatif di `sql/02`.
 
 ## Mg 14 — Evaluasi model (`sql/06_bqml_predict.sql`)
 
