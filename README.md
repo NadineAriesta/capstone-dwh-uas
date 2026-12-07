@@ -9,7 +9,7 @@ Pengampu: Ir. Mochammad Agri Triansyah, S.Kom., M.Kom.
 - **GCP Project ID:** `praktikum-dwh-rifky`
 - **Arsitektur:** Medallion (`bronze` → `silver` → `gold`)
 - **Model Machine Learning:** BigQuery ML (`LOGISTIC_REG`)
-- **Link Dashboard Looker Studio:** *(tambahkan link akses publik setelah dashboard selesai)*
+- **Link Dashboard Looker Studio:** https://datastudio.google.com/s/poolAUVgT7o
 
 ## Anggota Kelompok & Pembagian Peran
 | GitHub | Nama | NIM | Peran & Tanggung Jawab |
