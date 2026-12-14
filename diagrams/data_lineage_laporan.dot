@@ -1,0 +1,28 @@
+// Versi kompak untuk laporan. Render:
+// dot -Tpng -Gdpi=220 data_lineage_laporan.dot -o data_lineage_laporan.png
+digraph L {
+  rankdir=LR;
+  graph [fontname="Helvetica", fontsize=15, labelloc=t, pad=0.25, nodesep=0.12, ranksep=0.45,
+         label="Data Lineage: sumber publik hingga dashboard"];
+  node  [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", margin="0.08,0.04"];
+  edge  [color="#666666", arrowsize=0.7];
+
+  subgraph cluster_a { label="sumber"; style="rounded,dashed"; color="#888888"; node [fillcolor="#eeeeee"];
+    a1 [label="users"]; a2 [label="orders"]; a3 [label="order_items"]; a4 [label="products"]; a5 [label="events"]; }
+  subgraph cluster_b { label="bronze"; style="rounded,filled"; fillcolor="#fbe9d9"; color="#cd7f32"; node [fillcolor="#f5cfa8"];
+    b1 [label="users_raw\n(PII)"]; b2 [label="orders_raw"]; b3 [label="order_items\n_raw"]; b4 [label="products_raw"]; b5 [label="events_raw"]; }
+  subgraph cluster_s { label="silver"; style="rounded,filled"; fillcolor="#e8eef5"; color="#6b7f99"; node [fillcolor="#c9d6e6"];
+    s1 [label="users"]; s1m [label="v_users\n_masked", fillcolor="#f4c7c3"]; s2 [label="orders"]; s2s [label="orders_stg\n(PostgreSQL)", fillcolor="#b9d3ee"];
+    s3 [label="order_items"]; s4 [label="products"]; s5 [label="events\n(partisi+klaster)"]; }
+  subgraph cluster_g { label="gold"; style="rounded,filled"; fillcolor="#fdf6d8"; color="#d4a800"; node [fillcolor="#f7e48a"];
+    g1 [label="mart_sales\n_detail"]; g2 [label="ml_order\n_features"]; g3 [label="model_batal\n_retur"]; g4 [label="hasil\n_prediksi"]; }
+  subgraph cluster_l { label="Looker"; style="rounded,dashed"; color="#2e8b57"; node [fillcolor="#c8e8d2"];
+    l1 [label="Halaman 1"]; l2 [label="Halaman 2"]; }
+
+  a1->b1; a2->b2; a3->b3; a4->b4; a5->b5;
+  b1->s1; b2->s2; b3->s3; b4->s4; b5->s5;
+  s1->s1m; s2->s2s [style=dashed]; s2s->s2 [style=dashed];
+  s2->g1; s3->g1; s4->g1; s1->g1;
+  s2->g2; s3->g2; s4->g2; s1->g2; g2->g3; g3->g4; g2->g4;
+  g1->l1; g4->l2;
+}

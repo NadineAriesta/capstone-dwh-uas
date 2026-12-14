@@ -40,12 +40,12 @@ psql -d capstone_dwh -f "/home/rifkyprakoso/College/Semester_5/Data Warehouse/ca
 | 3 | 1:30 | **Mg 10** Tab benchmark | Kueri sebelum (**58,05 MB**) lalu sesudah (**1,92 MB**), penghematan ±96,7%. Partition key `created_at` (filter berbasis tanggal); cluster `event_type, traffic_source`. |
 | 4 | 1:00 | **Mg 12** Tab view | Data asli vs `v_users_masked`; email tersamar. Tampilkan `diagrams/data_lineage.png`. |
 | 5 | 0:45 | **Mg 13** Tab OLAP | Jalankan `ROLLUP`; baris `NULL` = subtotal/grand total. |
-| 6 | 0:45 | **Mg 14** Tab ML + Looker | `ML.EVALUATE`; buka dashboard Incognito, klik filter di halaman 1, lalu halaman 2 (segmen aksi bisnis, tabel prioritas retargeting). Keputusan bisnis: voucher retargeting hanya ke sesi berprobabilitas tinggi. |
+| 6 | 0:45 | **Mg 14** Tab ML + Looker | `ML.EVALUATE` (ROC AUC 0,5009 ≈ acak, jelaskan sebagai hasil negatif pada data sintetis); buka dashboard Incognito, klik filter di halaman 1, lalu halaman 2 (skor risiko order, segmen aksi). Sebut skor bersifat ilustratif. |
 
 ## 4. Tanya jawab — 5 menit
 Tiap anggota hafal bagiannya dan siap menjalankan kuerinya. Jawaban lengkap di `kerangka_slide.md`. Yang paling mungkin:
 - **Mengapa MERGE di PostgreSQL?** Sandbox tidak mendukung DML; itu arahan dosen. Hasil MERGE diunggah ke BigQuery.
-- **Mengapa metrik model tinggi?** Awalnya 1,0 karena data leakage (`country`/`age`), sudah diperbaiki; sisanya karena data thelook sintetis.
+- **Mengapa metrik model ≈ 0,5?** Prediksi sesi memberi 1,0 (leakage/pola sintetis), target diganti ke batal/retur order; tingkat batal/retur per kategori seragam sehingga tidak ada sinyal. Itu sifat data thelook.
 - **Mengapa `created_at` partition key?** Kueri analitik memfilter rentang tanggal sehingga hanya partisi relevan yang dibaca.
 - **Mencegah duplikasi?** Kunci `order_id`; hanya versi `updated_at` terbaru yang masuk; MERGE kedua melapor 0 baris.
 - **Menyembunyikan email dari staf magang?** View `v_users_masked` + akses hanya ke view (Authorized View).

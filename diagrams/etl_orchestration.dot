@@ -32,7 +32,7 @@ MERGE (update + insert); MERGE ulang = 0 baris
   subgraph cluster_gold {
     label="GOLD — siap BI & ML"; style="rounded,filled"; fillcolor="#fdf6d8"; color="#d4a800"; fontname="Helvetica-Bold";
     g05 [fillcolor="#f7e48a", label="05 · gold.mart_sales_detail (Mg 11)\n+ kueri OLAP: ROLLUP, RANK, SUM OVER, LAG (Mg 13)"];
-    g06 [fillcolor="#f7e48a", label="06 · BigQuery ML (Mg 14)\nml_session_features\n→ model_konversi_sesi (LOGISTIC_REG)\n→ ML.EVALUATE → gold.hasil_prediksi"];
+    g06 [fillcolor="#f7e48a", label="06 · BigQuery ML (Mg 14)\nml_order_features\n→ model_batal_retur (LOGISTIC_REG)\n→ ML.EVALUATE → gold.hasil_prediksi"];
   }
 
   subgraph cluster_bi {
@@ -48,8 +48,7 @@ MERGE (update + insert); MERGE ulang = 0 baris
   s02a -> s04  [label="silver.users", constraint=false];
   s02a -> g05  [label="join 4 tabel"];
   s02b -> g05  [label="silver.orders\n(setelah MERGE)"];
-  s03  -> g06  [label="fitur sesi"];
-  s02a -> g06  [label="users"];
+  s02a -> g06  [label="fitur order\n(orders, items,\nproducts, users)"];
   g05 -> l1;
   g06 -> l2;
 }

@@ -54,19 +54,19 @@
 
 ### 3.6 Mg 14 — BigQuery ML & BI (`sql/06`)
 - Model `LOGISTIC_REG` memprediksi apakah sesi berakhir dengan pembelian.
-- Fitur: `traffic_source`, `browsing_events`, `cart_events`, `total_events`; split acak 80/20.
+- Fitur: `traffic_source` dan `browsing_events` saja (prediksi di tahap browsing, sebelum keranjang); split acak 80/20.
 - Hasil `ML.EVALUATE` `[tempel nilai final: precision, recall, accuracy, f1_score, roc_auc]`.
 - Tabel `gold.hasil_prediksi` dan segmentasi aksi bisnis (≥0,7 prioritas tinggi; ≥0,3 sedang; lainnya rendah).
 - Dashboard Looker Studio 2 halaman `[screenshot halaman 1 & 2]`.
 
 ## Bab 4 — Pembahasan
 1. Dampak bisnis: prioritas voucher retargeting pada sesi berprobabilitas tinggi yang berhenti di keranjang.
-2. Pelajaran data leakage: percobaan awal semua metrik 1,0 karena `country`/`age` (join `users`) membedakan sesi anonim (tidak pernah membeli) dari sesi login; fitur itu dikeluarkan, `total_events` tidak lagi menghitung `purchase`/`cancel`.
+2. Pelajaran data leakage: percobaan awal semua metrik 1,0 karena `country`/`age` (join `users`) membedakan sesi anonim (tidak pernah membeli) dari sesi login, dan karena `cart_events`/`total_events` terjadi mendekati hasil. Fitur-fitur itu dikeluarkan; model memprediksi di tahap browsing (hanya `traffic_source` dan `browsing_events`).
 3. Mengapa metrik tetap tinggi: data thelook sintetis (sesi tanpa pembelian pendek dan seragam).
 
 ## Bab 5 — Keterbatasan & Kesimpulan
 - Sandbox: tanpa DML/`MERGE` (diatasi dengan PostgreSQL), tabel kedaluwarsa 60 hari, kuota 1 TB/bulan, unduhan CSV console dibatasi ±64 ribu baris (ekspor dipecah).
-- Metrik ML tidak otomatis mewakili perilaku pelanggan nyata.
+- Data thelook sintetis: prediksi sesi trivial (metrik 1,0) dan prediksi status order tanpa sinyal (ROC AUC ≈ 0,50); hasil ML tidak mewakili perilaku pelanggan nyata.
 - Kesimpulan dan saran pengembangan (billing + `MERGE`, target prediksi lain, penjadwalan ETL) `[ ... ]`.
 
 ## Lampiran
