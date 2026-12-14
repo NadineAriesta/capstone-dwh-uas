@@ -7,8 +7,13 @@
 -- Mg 11: Mart penjualan — sumber tunggal halaman 1 Looker Studio
 -- Satu baris per item pesanan; tidak memuat kolom PII.
 -- ----------------------------------------------------------------------------
-CREATE OR REPLACE TABLE `praktikum-dwh-rifky.gold.mart_sales_detail`
-PARTITION BY order_date AS
+-- Tanpa PARTITION BY: BigQuery Sandbox menghapus partisi yang tanggalnya lebih
+-- dari 60 hari, sehingga riwayat penjualan hilang. Cukup CLUSTER BY.
+-- DROP diperlukan karena spesifikasi partisi tidak bisa diganti lewat REPLACE.
+DROP TABLE IF EXISTS `praktikum-dwh-rifky.gold.mart_sales_detail`;
+
+CREATE TABLE `praktikum-dwh-rifky.gold.mart_sales_detail`
+CLUSTER BY order_date AS
 SELECT
   DATE(o.created_at)  AS order_date,
   o.order_id,
